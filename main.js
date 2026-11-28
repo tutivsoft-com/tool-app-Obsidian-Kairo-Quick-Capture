@@ -2758,19 +2758,22 @@ var KairoQuickCapturePlugin = class extends import_obsidian11.Plugin {
       return ((_a = diagnostics) == null ? void 0 : _a.run) ? diagnostics.run("main.onunload", diagnosticAction2) : diagnosticAction2();
     });
   }
-  async persist() {
+  async persist(newCapture) {
     var _a, _b, _c, _d, _e;
     const diagnosticEnd3 = (_c = (_b = (_a = diagnostics) == null ? void 0 : _a.start) == null ? void 0 : _b.call(_a, "main.persist")) != null ? _c : (() => {
     });
     try {
-      const snapshot = {
-        settings: { ...this.settings },
-        queue: this.queue.map((item) => ({ ...item }))
-      };
+      const settings = { ...this.settings };
       const write = this.persistChain.catch((rejectedError1) => {
         diagnostics.failure("main.rejected_2", rejectedError1);
-        return void 0;
-      }).then(() => this.saveData(snapshot));
+      }).then(async () => {
+        const queue = newCapture ? [...this.queue, newCapture] : this.queue;
+        await this.saveData({
+          settings,
+          queue: queue.map((item) => ({ ...item }))
+        });
+        if (newCapture) this.queue.push(newCapture);
+      });
       this.persistChain = write;
       await write;
       this.updateCaptureStatus();
@@ -2870,12 +2873,10 @@ var KairoQuickCapturePlugin = class extends import_obsidian11.Plugin {
       });
       const queued = { billingContractVersion: 2, id, createdAt: now.getTime(), destination, entry, attempts: 0, billingPending: true, nativeReservation: true, inputCharacters: codePoints(trimmed), nativeSource: trimmed, nativeResult: `${entry}${entry.endsWith("\n") ? "" : "\n"}<!-- kairo:${id} -->
 `, billingOwner: this.settings.billingAccountLinked ? this.settings.billingEmail.trim().toLowerCase() : void 0 };
-      this.queue.push(queued);
       try {
-        await this.persist();
+        await this.persist(queued);
       } catch (error) {
         diagnostics.failure("main.caught_15", error);
-        this.queue = this.queue.filter((item) => item.id !== id);
         return { state: "failed", id, diagnostic: diagnosticSummary(destination, error, id) };
       }
       if (!this.settings.automaticDeliveryApproved) return { state: "queued", id };
@@ -3210,6 +3211,11 @@ var CaptureModal = class extends import_obsidian11.Modal {
           });
         }
         this.contentEl.createEl("small", { text: this.plugin.settings.enterSaves !== false ? "Enter saves \xB7 Ctrl/Cmd+Enter or Shift+Enter adds a line \xB7 Escape closes" : "Ctrl/Cmd+Enter saves \xB7 Enter adds a line \xB7 Escape closes" });
+        this.diagnosticButton = this.contentEl.createEl("button", { text: "Copy diagnostic" });
+        this.diagnosticButton.hide();
+        this.diagnosticButton.addEventListener("click", () => diagnostics.guard("main.event_39", () => {
+          if (this.diagnostic) this.plugin.copyDiagnostic(this.diagnostic);
+        }));
         this.textarea.addEventListener("keydown", (event) => {
           return diagnostics.guard("main.event_35", () => {
             if (event.key === "Escape") {
@@ -3241,6 +3247,8 @@ var CaptureModal = class extends import_obsidian11.Modal {
     });
     try {
       if (this.submitting) return;
+      this.diagnostic = void 0;
+      this.diagnosticButton.hide();
       if (!this.textarea.value.trim()) {
         this.status.setText("Enter some text first.");
         return;
@@ -3261,19 +3269,18 @@ var CaptureModal = class extends import_obsidian11.Modal {
           const message = this.plugin.settings.billingAccountLinked && !this.plugin.settings.automaticDeliveryApproved ? "Saved locally. Open Queued captures and choose Retry delivery when ready." : this.plugin.settings.billingAccountLinked ? "Saved locally \u2014 delivery is waiting. Open Queued captures to read or retry it." : "Saved locally \u2014 connect your account to deliver it. Open Queued captures to read or copy it.";
           this.status.setText(message);
           new import_obsidian11.Notice(message, 8e3);
-          this.addDiagnosticAction();
           if (closeAfter) this.close();
         } else {
           this.diagnostic = result.diagnostic;
           this.status.setText("The capture could not be saved. Your text is still here; retry or copy it before closing.");
           new import_obsidian11.Notice("Capture was not saved. Your text is still in the capture window.", 8e3);
-          this.addDiagnosticAction();
         }
       } catch (error) {
         diagnostics.failure("main.caught_38", error);
         this.status.setText(error instanceof Error ? error.message : "Could not save capture.");
       } finally {
         this.textarea.readOnly = false;
+        if (this.diagnostic) this.diagnosticButton.show();
         this.submitting = false;
       }
     } catch (diagnosticError16) {
@@ -3282,14 +3289,6 @@ var CaptureModal = class extends import_obsidian11.Modal {
     } finally {
       diagnosticEnd16();
     }
-  }
-  addDiagnosticAction() {
-    if (!this.diagnostic) return;
-    const copy = this.contentEl.createEl("button", { text: "Copy diagnostic" });
-    copy.addEventListener("click", () => diagnostics.guard("main.event_39", () => {
-      var _a;
-      return this.plugin.copyDiagnostic((_a = this.diagnostic) != null ? _a : "");
-    }));
   }
   onClose() {
     return diagnostics.guard("main.onClose_40", () => {

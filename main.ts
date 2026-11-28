@@ -37,7 +37,6 @@ import { PluginSupport } from "./src/plugin-support";
 import { reserveNative, renderNativePacks, jobId, codePoints, recoverNative } from "./src/native-operations";
 import { addBillingAccountSettings } from "./src/constance-account";
 
-const VERSION = "3.4.70";
 const DEFAULT_TEMPLATE = "- {{time}} — {{text}}\n";
 const DEFAULT_SETTINGS: KairoSettings = {
   settingsMode: "simple",
@@ -226,15 +225,22 @@ const diagnosticAction2 = () => {
 });
 }
 
-  async persist(): Promise<void> {
+  async persist(newCapture?: QueuedCapture): Promise<void> {
 const diagnosticEnd3 = diagnostics?.start?.("main.persist") ?? (() => {});
 try {
 
-    const snapshot: KairoData = {
-      settings: { ...this.settings },
-      queue: this.queue.map((item) => ({ ...item })),
-    };
-    const write = this.persistChain.catch((rejectedError1) => { diagnostics.failure("main.rejected_2", rejectedError1); return (undefined); }).then(() => this.saveData(snapshot));
+    const settings = { ...this.settings };
+    const write = this.persistChain.catch((rejectedError1) => {
+      diagnostics.failure("main.rejected_2", rejectedError1);
+    }).then(async () => {
+      // Keep new captures out of the delivery queue until their own save succeeds.
+      const queue = newCapture ? [...this.queue, newCapture] : this.queue;
+      await this.saveData({
+        settings,
+        queue: queue.map((item) => ({ ...item })),
+      } satisfies KairoData);
+      if (newCapture) this.queue.push(newCapture);
+    });
     this.persistChain = write;
     await write;
     this.updateCaptureStatus();
@@ -341,10 +347,9 @@ try {
     // Save the idea before any account or network request. Delivery keeps the
     // existing reserve/write/verify/commit flow and reuses this capture ID.
     const queued: QueuedCapture = { billingContractVersion: 2, id, createdAt: now.getTime(), destination, entry, attempts: 0, billingPending: true, nativeReservation: true, inputCharacters: codePoints(trimmed), nativeSource: trimmed, nativeResult: `${entry}${entry.endsWith("\n") ? "" : "\n"}<!-- kairo:${id} -->\n`, billingOwner: this.settings.billingAccountLinked ? this.settings.billingEmail.trim().toLowerCase() : undefined };
-    this.queue.push(queued);
-    try { await this.persist(); }
+    try { await this.persist(queued); }
     catch (error) {
-diagnostics.failure("main.caught_15", error); this.queue = this.queue.filter(item => item.id !== id); return { state: "failed", id, diagnostic: diagnosticSummary(destination, error, id) }; }
+diagnostics.failure("main.caught_15", error); return { state: "failed", id, diagnostic: diagnosticSummary(destination, error, id) }; }
     if (!this.settings.automaticDeliveryApproved) return { state: "queued", id };
     if (!this.settings.billingAccountLinked || !this.settings.billingAccessToken || window.navigator?.onLine === false) {
       return { state: "queued", id, diagnostic: "Saved locally. Delivery will resume when your account and connection are ready." };
@@ -585,6 +590,7 @@ class CaptureModal extends Modal {
   private textarea!: HTMLTextAreaElement;
   private status!: HTMLElement;
   private diagnostic?: string;
+  private diagnosticButton!: HTMLButtonElement;
   private submitting = false;
 
   constructor(app: App, private readonly plugin: KairoQuickCapturePlugin, private readonly initialText = "") { super(app); }
@@ -628,6 +634,11 @@ const diagnosticAction15 = () => {
     this.contentEl.createEl("small", { text: this.plugin.settings.enterSaves !== false
       ? "Enter saves · Ctrl/Cmd+Enter or Shift+Enter adds a line · Escape closes"
       : "Ctrl/Cmd+Enter saves · Enter adds a line · Escape closes" });
+    this.diagnosticButton = this.contentEl.createEl("button", { text: "Copy diagnostic" });
+    this.diagnosticButton.hide();
+    this.diagnosticButton.addEventListener("click", () => diagnostics.guard("main.event_39", () => {
+      if (this.diagnostic) this.plugin.copyDiagnostic(this.diagnostic);
+    }));
     this.textarea.addEventListener("keydown", (event) => {
 return diagnostics.guard("main.event_35", () => {
       if (event.key === "Escape") { event.preventDefault(); this.close(); }
@@ -658,6 +669,8 @@ const diagnosticEnd16 = diagnostics?.start?.("main.submit") ?? (() => {});
 try {
 
     if (this.submitting) return;
+    this.diagnostic = undefined;
+    this.diagnosticButton.hide();
     if (!this.textarea.value.trim()) { this.status.setText("Enter some text first."); return; }
     this.submitting = true;
     this.textarea.readOnly = true;
@@ -679,30 +692,23 @@ try {
           : "Saved locally — connect your account to deliver it. Open Queued captures to read or copy it.";
         this.status.setText(message);
         new Notice(message, 8000);
-        this.addDiagnosticAction();
         if (closeAfter) this.close();
       } else {
         this.diagnostic = result.diagnostic;
         this.status.setText("The capture could not be saved. Your text is still here; retry or copy it before closing.");
         new Notice("Capture was not saved. Your text is still in the capture window.", 8000);
-        this.addDiagnosticAction();
       }
     } catch (error) {
 diagnostics.failure("main.caught_38", error);
       this.status.setText(error instanceof Error ? error.message : "Could not save capture.");
     } finally {
       this.textarea.readOnly = false;
+      if (this.diagnostic) this.diagnosticButton.show();
       this.submitting = false;
     }
 
 } catch (diagnosticError16) { diagnostics?.failure?.("main.submit", diagnosticError16); throw diagnosticError16; } finally { diagnosticEnd16(); }
 }
-
-  private addDiagnosticAction(): void {
-    if (!this.diagnostic) return;
-    const copy = this.contentEl.createEl("button", { text: "Copy diagnostic" });
-    copy.addEventListener("click", () => diagnostics.guard("main.event_39", () => (this.plugin.copyDiagnostic(this.diagnostic ?? ""))));
-  }
 
   onClose(): void {
 return diagnostics.guard("main.onClose_40", () => {
