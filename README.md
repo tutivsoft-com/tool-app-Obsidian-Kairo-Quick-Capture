@@ -20,6 +20,10 @@ Account requests send authentication and billing information to Constance. Passw
 
 Uncertain older billing records are retained and are never replayed as new v2 charges. Connect the original account and contact support if an earlier operation needs recovery.
 
+## Release 3.4.86
+
+Improves duplicate-capture diagnostics and saves captures before starting delivery. [Release on GitHub](https://github.com/tutivsoft-com/tool-app-Obsidian-Kairo-Quick-Capture/releases/tag/3.4.86).
+
 ## Version 3.4.84
 
 Fix capture saves, manual delivery, templates, and destination checks.
