@@ -2,9 +2,9 @@
 
 Capture text locally and deliver it to the configured inbox or daily note.
 
-## Preparing version 3.4.89
+## Release 3.4.89
 
-Improves capture recovery during account-service outages and avoids repeated error reports. Local build and tests passed. Community publication is pending.
+Improves capture recovery during account-service outages and avoids repeated error reports. Local build and tests passed. [Published on GitHub](https://github.com/tutivsoft-com/tool-app-Obsidian-Kairo-Quick-Capture/releases/tag/3.4.89) and confirmed in Obsidian Community on 4 December 2026.
 
 ## Use
 
