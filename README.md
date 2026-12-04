@@ -2,6 +2,10 @@
 
 Capture text locally and deliver it to the configured inbox or daily note.
 
+## Preparing version 3.4.89
+
+Improves capture recovery during account-service outages and avoids repeated error reports. Local build and tests passed. Community publication is pending.
+
 ## Use
 
 Install or update the plugin through Obsidian Community plugins, enable it, and open its settings. Use the existing plugin commands for the selected note, text or files. Existing preferences and local recovery records are retained.
@@ -20,7 +24,7 @@ Account requests send authentication and billing information to Constance. Passw
 
 Uncertain older billing records are retained and are never replayed as new v2 charges. Connect the original account and contact support if an earlier operation needs recovery.
 
-## Release 3.4.86
+## Earlier release 3.4.86
 
 Improves duplicate-capture diagnostics and saves captures before starting delivery. [Release on GitHub](https://github.com/tutivsoft-com/tool-app-Obsidian-Kairo-Quick-Capture/releases/tag/3.4.86).
 

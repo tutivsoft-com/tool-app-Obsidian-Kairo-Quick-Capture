@@ -182,19 +182,25 @@ function isError(value) {
 }
 function report(stage, error) {
   try {
+    const identity = error !== null && (typeof error === "object" || typeof error === "function") ? error : void 0;
+    const reports = stage === "runtime.unhandled_rejection" || stage === "runtime.error" ? runtimeReportedErrors : reportedErrors;
+    if (identity && reports.has(identity)) return;
     const failure = isError(error) ? error : new Error(String(error));
     if (!isError(error)) Object.defineProperty(failure, "cause", { value: error, configurable: true });
     if (sink) sink.error(stage + ".failed", failure);
     else console.error("[Plugin diagnostics] " + stage + ".failed", failure);
+    if (identity) reports.add(identity);
   } catch (e) {
   }
 }
-var sink, enabled, span, repetitions, noop, diagnostics;
+var sink, enabled, span, reportedErrors, runtimeReportedErrors, repetitions, noop, diagnostics;
 var init_diagnostics = __esm({
   "src/diagnostics.ts"() {
     "use strict";
     enabled = () => false;
     span = 0;
+    reportedErrors = /* @__PURE__ */ new WeakSet();
+    runtimeReportedErrors = /* @__PURE__ */ new WeakSet();
     repetitions = /* @__PURE__ */ new Map();
     noop = () => {
     };
@@ -203,6 +209,8 @@ var init_diagnostics = __esm({
         sink = target;
         enabled = isEnabled;
         repetitions.clear();
+        reportedErrors = /* @__PURE__ */ new WeakSet();
+        runtimeReportedErrors = /* @__PURE__ */ new WeakSet();
       },
       detach(target) {
         if (sink === target) {
