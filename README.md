@@ -8,7 +8,9 @@ Improves capture recovery during account-service outages and avoids repeated err
 
 ## Use
 
-Install or update the plugin through Obsidian Community plugins, enable it, and open its settings. Use the existing plugin commands for the selected note, text or files. Existing preferences and local recovery records are retained.
+Install or update the plugin through Obsidian Community plugins, enable it, and open its settings. Choose **Open quick capture** or press Ctrl+Shift+K (Cmd+Shift+K on macOS) inside Obsidian. Enter saves by default. Shift+Enter adds a line. You can also capture selected text from the editor menu or links from the file menu.
+
+Kairo saves captures in this vault's plugin data before delivery. Connect your account to deliver to `Inbox.md` or choose a daily note in settings. Use **Show queued captures** to read or copy waiting text. Use **Deliver queued captures** to retry. Copy or deliver waiting captures before removing the plugin.
 
 ## Account and billing
 
@@ -17,6 +19,8 @@ Connect your Constance account in plugin settings. If you create an account, con
 Current paid names, descriptions, prices, currencies and included units come from the payment provider through Constance. Refresh the displayed offers before buying. If current pricing cannot be verified, buying is unavailable. Only canonical payment fulfillment grants credits. A completed purchase stays saved until the refreshed balance is saved and acknowledged. Pending requests retain their original identity after a retry or restart. Account and Buy credits use separate theme-aware sections with standard Obsidian controls. Balance summaries stay with Account. Purchase progress and elapsed time appear directly below the offers. Automatic checks begin after three seconds, then every five seconds for up to five minutes. Check payment and Cancel current purchase are the only purchase-status actions. Completion requires canonical fulfillment, a saved refreshed balance and acknowledgement of the original purchase. A browser return or timer does not grant credits.
 
 New purchases use Paddle and USD. Existing historical purchases retain their original provider. No payment credentials are bundled in the plugin.
+
+In 3.4.89, **Check payment** can say "Purchase status checked" even when the service returns an error or an incomplete reply. This message does not confirm payment. Keep the original purchase and refresh your balance before trying to buy again. See the [offline checks](docs/acceptance/2026-12-17/README.md).
 
 ## Privacy and recovery
 
@@ -36,4 +40,4 @@ Requires Obsidian 1.5.0 or later. [GitHub releases](https://github.com/tutivsoft
 
 ## Support
 
-Use the plugin's Help or Open documentation command and the support links in its manifest. For a billing problem, retain the original purchase or operation identity and use the account portal. Do not share passwords or session tokens.
+Choose **Open documentation** or **Open Help** in plugin settings. Use **Copy diagnostic log** if needed and review it for private details before sharing. For a billing problem, retain the original purchase or operation identity and use the account portal. Do not share passwords or session tokens.
